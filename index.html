@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestão de Estoque e Vendas | Império & Oyá</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .theme-imperio { --primary: #881337; --primary-hover: #9f1239; --accent: #d97706; --soft: #fff1f2; --border: #fecdd3; }
+    .theme-oya     { --primary: #4c1d95; --primary-hover: #5b21b6; --accent: #ea580c; --soft: #f5f3ff; --border: #ddd6fe; }
+
+    .bg-primary { background-color: var(--primary); }
+    .bg-primary-hover:hover { background-color: var(--primary-hover); }
+    .text-primary { color: var(--primary); }
+    .bg-soft { background-color: var(--soft); }
+    .border-theme { border-color: var(--border); }
+    .tab-active { border-bottom: 3px solid var(--primary); color: var(--primary); font-weight: 700; }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+      .print-only { display: block !important; }
+      .shadow, .shadow-sm, .shadow-md, .shadow-lg { box-shadow: none !important; }
+    }
+    .print-only { display: none; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen theme-imperio">
+
+  <!-- TOAST DE NOTIFICAÇÃO -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-5 py-3 rounded-xl shadow-lg text-white font-medium text-sm transition-all"></div>
+
+  <!-- TELA DE LOGIN -->
+  <section id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-rose-950 to-violet-950">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-8">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-rose-900 text-amber-300 text-2xl font-bold mb-3 shadow">✦</div>
+        <h1 class="text-2xl font-bold text-slate-900">Controle de Lojas</h1>
+        <p class="text-sm text-slate-500 mt-1">Império de Mulambo &amp; Oyá Artigos Religiosos</p>
+      </div>
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">E-mail</label>
+          <input type="email" id="login-email" required placeholder="seu@email.com"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-rose-800 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Senha</label>
+          <input type="password" id="login-password" required placeholder="••••••••"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-rose-800 focus:outline-none" />
+        </div>
+        <p id="login-error" class="text-sm text-red-600 hidden"></p>
+        <button type="submit" id="login-btn"
+          class="w-full py-3 rounded-xl bg-rose-900 hover:bg-rose-800 text-white font-semibold transition cursor-pointer">
+          Entrar no Sistema
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- TELA DE SELEÇÃO DE LOJA -->
+  <section id="store-picker-screen" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-900">
+    <div class="w-full max-w-3xl">
+      <div class="text-center mb-8">
+        <h2 class="text-3xl font-bold text-white">Qual loja você quer acessar?</h2>
+        <p class="text-slate-400 mt-2">Os estoques, cadastros e vendas são 100% separados. Você pode alternar a qualquer momento.</p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <button onclick="selectStore('imperio_mulambo')"
+          class="group text-left bg-gradient-to-br from-rose-950 to-rose-900 border border-rose-700/60 hover:border-amber-400 rounded-2xl p-7 shadow-xl transition transform hover:-translate-y-1 cursor-pointer">
+          <div class="flex items-center justify-between mb-4">
+            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-300 border border-amber-400/30">LOJA 01</span>
+            <span class="text-2xl">🌹</span>
+          </div>
+          <h3 class="text-2xl font-bold text-white group-hover:text-amber-300 transition">Império de Mulambo</h3>
+          <p class="text-rose-200 text-sm mt-2">Acessar catálogo, entradas, vendas e relatórios exclusivos da Império de Mulambo.</p>
+        </button>
+
+        <button onclick="selectStore('oya_artigos')"
+          class="group text-left bg-gradient-to-br from-violet-950 to-purple-900 border border-violet-700/60 hover:border-orange-400 rounded-2xl p-7 shadow-xl transition transform hover:-translate-y-1 cursor-pointer">
+          <div class="flex items-center justify-between mb-4">
+            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-orange-400/20 text-orange-300 border border-orange-400/30">LOJA 02</span>
+            <span class="text-2xl">⚡</span>
+          </div>
+          <h3 class="text-2xl font-bold text-white group-hover:text-orange-300 transition">Oyá Artigos Religiosos</h3>
+          <p class="text-violet-200 text-sm mt-2">Acessar catálogo, entradas, vendas e relatórios exclusivos da Oyá Artigos Religiosos.</p>
+        </button>
+      </div>
+      <div class="text-center mt-8">
+        <button onclick="handleLogout()" class="text-sm text-slate-400 hover:text-white underline cursor-pointer">Sair da conta</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- APP PRINCIPAL -->
+  <div id="app-screen" class="hidden min-h-screen flex flex-col">
+    <!-- CABEÇALHO -->
+    <header class="bg-primary text-white shadow-md no-print">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span id="header-icon" class="text-2xl">🌹</span>
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-white/70 leading-none">Loja Ativa</p>
+            <h1 id="header-store-name" class="text-lg font-bold leading-tight">Império de Mulambo</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="store-switcher" onchange="selectStore(this.value)"
+            class="bg-white/15 hover:bg-white/25 text-white text-sm font-medium px-3 py-2 rounded-lg border border-white/25 focus:outline-none cursor-pointer">
+            <option value="imperio_mulambo" class="text-slate-900">🌹 Império de Mulambo</option>
+            <option value="oya_artigos" class="text-slate-900">⚡ Oyá Artigos Religiosos</option>
+          </select>
+          <button onclick="handleLogout()"
+            class="px-3 py-2 text-xs font-semibold bg-black/25 hover:bg-black/40 rounded-lg transition cursor-pointer">
+            Sair
+          </button>
+        </div>
+      </div>
+
+      <!-- NAVEGAÇÃO -->
+      <nav class="bg-white text-slate-600 border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 flex gap-1 sm:gap-4 overflow-x-auto">
+          <button onclick="switchTab('produtos')" id="tab-btn-produtos" class="py-3 px-3 text-sm whitespace-nowrap cursor-pointer tab-active">📦 Produtos</button>
+          <button onclick="switchTab('entradas')" id="tab-btn-entradas" class="py-3 px-3 text-sm whitespace-nowrap cursor-pointer">📥 Entrada de Estoque</button>
+          <button onclick="switchTab('vendas')" id="tab-btn-vendas" class="py-3 px-3 text-sm whitespace-nowrap cursor-pointer">🛒 Vendas (Saída)</button>
+          <button onclick="switchTab('relatorios')" id="tab-btn-relatorios" class="py-3 px-3 text-sm whitespace-nowrap cursor-pointer">📊 Relatórios Mensais</button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- CONTEÚDO -->
+    <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1">
+
+      <!-- ==================== ABA 1: PRODUTOS ==================== -->
+      <section id="tab-produtos" class="space-y-6">
+        <!-- KPIs do Catálogo -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs text-slate-500">Itens Cadastrados</p>
+            <p id="kpi-prod-count" class="text-2xl font-bold text-slate-800 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs text-slate-500">Unidades em Estoque</p>
+            <p id="kpi-prod-units" class="text-2xl font-bold text-slate-800 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs text-slate-500">Valor em Estoque (Custo)</p>
+            <p id="kpi-prod-cost" class="text-2xl font-bold text-slate-800 mt-1">R$ 0,00</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs text-slate-500">Alerta Estoque Baixo</p>
+            <p id="kpi-prod-low" class="text-2xl font-bold text-red-600 mt-1">0</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Formulário Produto -->
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 h-fit">
+            <div class="flex items-center justify-between mb-4">
+              <h2 id="prod-form-title" class="text-base font-bold text-slate-800">Cadastrar Produto</h2>
+              <button type="button" id="prod-cancel-edit" onclick="resetProductForm()" class="hidden text-xs text-red-600 underline cursor-pointer">Cancelar edição</button>
+            </div>
+            <form id="product-form" class="space-y-3">
+              <input type="hidden" id="prod-id" />
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Código / SKU</label>
+                  <input type="text" id="prod-codigo" placeholder="Ex: VEL-01"
+                    class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-400" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Categoria</label>
+                  <input type="text" id="prod-categoria" list="categorias-sugestao" required placeholder="Ex: Velas"
+                    class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-400" />
+                  <datalist id="categorias-sugestao">
+                    <option value="Velas"></option>
+                    <option value="Incensos e Defumação"></option>
+                    <option value="Imagens e Estátuas"></option>
+                    <option value="Guias e Fios de Conta"></option>
+                    <option value="Ervas e Banhos"></option>
+                    <option value="Roupas e Acessórios"></option>
+                    <option value="Alguidar e Barro"></option>
+                    <option value="Búzios e Tarô"></option>
+                    <option value="Outros"></option>
+                  </datalist>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Nome do Produto *</label>
+                <input type="text" id="prod-nome" required placeholder="Ex: Vela 7 Dias Vermelha e Preta"
+                  class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-400" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Preço de Custo (R$) *</label>
+                  <input type="number" step="0.01" min="0" id="prod-custo" required placeholder="0,00"
+                    class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-400" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Preço de Venda (R$) *</label>
+                  <input type="number" step="0.01" min="0" id="prod-venda" required placeholder="0,00"
+                    class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-400" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Estoque Atual *</label>
+                  <input type="number" min="0" id="prod-estoque" required value="0"
+                    class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-400" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Estoque Mínimo *</label>
+                  <input type="number" min="0" id="prod-minimo" required value="5"
+                    class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-400" />
+                </div>
+              </div>
+              <button type="submit"
+                class="w-full py-2.5 rounded-lg bg-primary bg-primary-hover text-white font-semibold text-sm transition cursor-pointer">
+                Salvar Produto
+              </button>
+            </form>
+          </div>
+
+          <!-- Lista de Produtos -->
+          <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h2 class="text-base font-bold text-slate-800">Base de Produtos</h2>
+              <div class="flex gap-2 flex-wrap">
+                <input type="text" id="prod-search" oninput="renderProducts()" placeholder="Buscar nome ou código..."
+                  class="px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:outline-none" />
+                <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg cursor-pointer">
+                  <input type="checkbox" id="prod-filter-low" onchange="renderProducts()" /> Só estoque baixo
+                </label>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b">
+                  <tr>
+                    <th class="py-2.5 px-3">Produto</th>
+                    <th class="py-2.5 px-3">Categoria</th>
+                    <th class="py-2.5 px-3 text-right">Custo</th>
+                    <th class="py-2.5 px-3 text-right">Venda</th>
+                    <th class="py-2.5 px-3 text-center">Estoque</th>
+                    <th class="py-2.5 px-3 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="products-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ABA 2: ENTRADA DE ESTOQUE ==================== -->
+      <section id="tab-entradas" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 h-fit">
+            <h2 class="text-base font-bold text-slate-800 mb-4">Registrar Entrada de Mercadoria</h2>
+            <form id="entry-form" class="space-y-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Produto *</label>
+                <select id="entry-product" required onchange="onEntryProductChange()"
+                  class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none"></select>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Quantidade *</label>
+                  <input type="number" min="1" id="entry-qty" required value="1"
+                    class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Custo Unit. (R$) *</label>
+                  <input type="number" step="0.01" min="0" id="entry-cost" required
+                    class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none" />
+                </div>
+              </div>
+              <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                <input type="checkbox" id="entry-update-cost" checked /> Atualizar custo na base do produto
+              </label>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Data *</label>
+                <input type="date" id="entry-date" required
+                  class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Fornecedor / Observação</label>
+                <input type="text" id="entry-obs" placeholder="Ex: Reposição Atacadão"
+                  class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none" />
+              </div>
+              <button type="submit"
+                class="w-full py-2.5 rounded-lg bg-primary bg-primary-hover text-white font-semibold text-sm transition cursor-pointer">
+                Confirmar Entrada
+              </button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <h2 class="text-base font-bold text-slate-800 mb-4">Histórico Recente de Entradas</h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b">
+                  <tr>
+                    <th class="py-2.5 px-3">Data</th>
+                    <th class="py-2.5 px-3">Produto</th>
+                    <th class="py-2.5 px-3 text-center">Qtd</th>
+                    <th class="py-2.5 px-3 text-right">Custo Total</th>
+                    <th class="py-2.5 px-3">Obs</th>
+                    <th class="py-2.5 px-3 text-right">Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="entries-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ABA 3: VENDAS (SAÍDA) ==================== -->
+      <section id="tab-vendas" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- PDV / Carrinho -->
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4 h-fit">
+            <h2 class="text-base font-bold text-slate-800">Nova Venda (PDV)</h2>
+
+            <!-- Adicionar item ao carrinho -->
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Selecionar Produto</label>
+                <select id="sale-product" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none"></select>
+              </div>
+              <div class="flex gap-2 items-end">
+                <div class="w-24">
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Qtd</label>
+                  <input type="number" min="1" id="sale-qty" value="1"
+                    class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none" />
+                </div>
+                <button type="button" onclick="addToCart()"
+                  class="flex-1 py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold transition cursor-pointer">
+                  + Adicionar
+                </button>
+              </div>
+            </div>
+
+            <!-- Itens do Carrinho -->
+            <div>
+              <h3 class="text-xs font-bold uppercase text-slate-500 mb-2">Itens da Venda</h3>
+              <div id="cart-items" class="space-y-2 max-h-56 overflow-y-auto"></div>
+            </div>
+
+            <!-- Fechamento -->
+            <div class="border-t border-slate-200 pt-3 space-y-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Pagamento</label>
+                  <select id="sale-payment" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none">
+                    <option value="Pix">Pix</option>
+                    <option value="Cartão de Crédito">Cartão de Crédito</option>
+                    <option value="Cartão de Débito">Cartão de Débito</option>
+                    <option value="Dinheiro">Dinheiro</option>
+                    <option value="Outro">Outro</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Desconto (R$)</label>
+                  <input type="number" step="0.01" min="0" id="sale-discount" value="0" oninput="renderCart()"
+                    class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Data</label>
+                  <input type="date" id="sale-date" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Cliente / Obs</label>
+                  <input type="text" id="sale-obs" placeholder="Opcional"
+                    class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none" />
+                </div>
+              </div>
+              <div class="flex items-center justify-between bg-soft border border-theme p-3 rounded-xl">
+                <span class="text-sm font-semibold text-slate-700">Total a Receber</span>
+                <span id="cart-total" class="text-xl font-bold text-primary">R$ 0,00</span>
+              </div>
+              <button type="button" onclick="finalizeSale()"
+                class="w-full py-3 rounded-xl bg-primary bg-primary-hover text-white font-bold text-sm transition cursor-pointer">
+                Finalizar Venda e Baixar Estoque
+              </button>
+            </div>
+          </div>
+
+          <!-- Histórico de Vendas -->
+          <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <h2 class="text-base font-bold text-slate-800 mb-4">Histórico Recente de Vendas</h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b">
+                  <tr>
+                    <th class="py-2.5 px-3">Data</th>
+                    <th class="py-2.5 px-3">Itens</th>
+                    <th class="py-2.5 px-3">Pagamento</th>
+                    <th class="py-2.5 px-3 text-right">Total</th>
+                    <th class="py-2.5 px-3 text-right">Lucro</th>
+                    <th class="py-2.5 px-3 text-right">Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="sales-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ABA 4: RELATÓRIOS MENSAIS ==================== -->
+      <section id="tab-relatorios" class="hidden space-y-6">
+        <!-- Cabeçalho exclusivo de impressão -->
+        <div class="print-only border-b-2 border-slate-800 pb-3 mb-4">
+          <h1 id="print-title" class="text-2xl font-bold text-slate-900">Relatório Mensal</h1>
+          <p id="print-subtitle" class="text-sm text-slate-600"></p>
+        </div>
+
+        <!-- Filtros do Relatório -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4 no-print">
+          <div class="flex flex-wrap items-center gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold uppercase text-slate-500">Mês de Referência</label>
+              <input type="month" id="report-month" onchange="renderReports()"
+                class="px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold uppercase text-slate-500">Escopo</label>
+              <select id="report-scope" onchange="renderReports()"
+                class="px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:outline-none">
+                <option value="current">Apenas Loja Ativa</option>
+                <option value="all">Consolidado (Ambas as Lojas)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <button onclick="exportReportCSV()"
+              class="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold cursor-pointer">
+              Exportar CSV (Excel)
+            </button>
+            <button onclick="printReport()"
+              class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold cursor-pointer">
+              Salvar / Imprimir PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Cards de Resumo -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs text-slate-500">Faturamento Bruto</p>
+            <p id="rep-revenue" class="text-2xl font-bold text-slate-900 mt-1">R$ 0,00</p>
+            <p id="rep-sales-count" class="text-xs text-slate-500 mt-1">0 vendas</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs text-slate-500">Custo das Vendas (CMV)</p>
+            <p id="rep-cmv" class="text-2xl font-bold text-slate-700 mt-1">R$ 0,00</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs text-slate-500">Lucro Bruto</p>
+            <p id="rep-profit" class="text-2xl font-bold text-emerald-700 mt-1">R$ 0,00</p>
+            <p id="rep-margin" class="text-xs text-emerald-600 font-medium mt-1">Margem: 0%</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs text-slate-500">Investido em Reposição</p>
+            <p id="rep-entries-cost" class="text-2xl font-bold text-amber-700 mt-1">R$ 0,00</p>
+            <p id="rep-entries-count" class="text-xs text-slate-500 mt-1">0 entradas</p>
+          </div>
+        </div>
+
+        <!-- Quebra por Pagamento + Ranking de Produtos -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <h3 class="text-base font-bold text-slate-800 mb-3">Vendas por Forma de Pagamento</h3>
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b">
+                <tr>
+                  <th class="py-2 px-3">Forma de Pagamento</th>
+                  <th class="py-2 px-3 text-center">Qtd</th>
+                  <th class="py-2 px-3 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody id="rep-payment-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <h3 class="text-base font-bold text-slate-800 mb-3">Produtos Mais Vendidos no Mês</h3>
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b">
+                <tr>
+                  <th class="py-2 px-3">Produto</th>
+                  <th class="py-2 px-3 text-center">Qtd</th>
+                  <th class="py-2 px-3 text-right">Faturado</th>
+                  <th class="py-2 px-3 text-right">Lucro</th>
+                </tr>
+              </thead>
+              <tbody id="rep-ranking-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Extrato Detalhado do Mês -->
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <h3 class="text-base font-bold text-slate-800 mb-3">Extrato de Movimentações do Mês</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b">
+                <tr>
+                  <th class="py-2 px-3">Data</th>
+                  <th class="py-2 px-3">Loja</th>
+                  <th class="py-2 px-3">Tipo</th>
+                  <th class="py-2 px-3">Descrição</th>
+                  <th class="py-2 px-3">Pagamento / Obs</th>
+                  <th class="py-2 px-3 text-right">Valor</th>
+                </tr>
+              </thead>
+              <tbody id="rep-details-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- FIREBASE + LÓGICA DO APP -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getDatabase, ref, onValue, push, set, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA4m3ovVv4BIdiSEF3P30ZTO1qCgWuwPWQ",
+      authDomain: "controle-de-estoque-imperio.firebaseapp.com",
+      databaseURL: "https://controle-de-estoque-imperio-default-rtdb.firebaseio.com",
+      projectId: "controle-de-estoque-imperio",
+      storageBucket: "controle-de-estoque-imperio.firebasestorage.app",
+      messagingSenderId: "579811421089",
+      appId: "1:579811421089:web:8ba2ff6adcad3de035f9e0",
+      measurementId: "G-Z07RFXR9ZZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    const STORES = {
+      imperio_mulambo: { name: "Império de Mulambo", icon: "🌹", theme: "theme-imperio" },
+      oya_artigos:     { name: "Oyá Artigos Religiosos", icon: "⚡", theme: "theme-oya" }
+    };
+
+    let currentStore = null;
+    let dbData = { imperio_mulambo: { produtos: {}, movimentacoes: {} }, oya_artigos: { produtos: {}, movimentacoes: {} } };
+    let unsubscribeDb = null;
+    let cart = [];
+
+    // Helpers
+    const fmtBRL = (v) => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    const todayISO = () => {
+      const d = new Date();
+      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    };
+    const currentMonthISO = () => todayISO().slice(0, 7);
+
+    function showToast(msg, type = "success") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `fixed bottom-5 right-5 z-50 px-5 py-3 rounded-xl shadow-lg text-white font-medium text-sm ${type === "error" ? "bg-red-600" : "bg-emerald-700"}`;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 3000);
+    }
+
+    // Datas padrão
+    document.getElementById("entry-date").value = todayISO();
+    document.getElementById("sale-date").value = todayISO();
+    document.getElementById("report-month").value = currentMonthISO();
+
+    // ==================== AUTENTICAÇÃO ====================
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("login-email").value.trim();
+      const pass = document.getElementById("login-password").value;
+      const errEl = document.getElementById("login-error");
+      const btn = document.getElementById("login-btn");
+
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "Entrando...";
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        errEl.textContent = "E-mail ou senha inválidos. Verifique os dados no Firebase Authentication.";
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Entrar no Sistema";
+      }
+    });
+
+    window.handleLogout = async () => {
+      if (unsubscribeDb) { unsubscribeDb(); unsubscribeDb = null; }
+      currentStore = null;
+      cart = [];
+      await signOut(auth);
+    };
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        document.getElementById("login-screen").classList.add("hidden");
+        if (!currentStore) {
+          document.getElementById("store-picker-screen").classList.remove("hidden");
+          document.getElementById("app-screen").classList.add("hidden");
+        }
+        startDbListener();
+      } else {
+        document.getElementById("login-screen").classList.remove("hidden");
+        document.getElementById("store-picker-screen").classList.add("hidden");
+        document.getElementById("app-screen").classList.add("hidden");
+      }
+    });
+
+    function startDbListener() {
+      if (unsubscribeDb) unsubscribeDb();
+      const lojasRef = ref(db, "lojas");
+      unsubscribeDb = onValue(lojasRef, (snap) => {
+        const val = snap.val() || {};
+        dbData = {
+          imperio_mulambo: {
+            produtos: val.imperio_mulambo?.produtos || {},
+            movimentacoes: val.imperio_mulambo?.movimentacoes || {}
+          },
+          oya_artigos: {
+            produtos: val.oya_artigos?.produtos || {},
+            movimentacoes: val.oya_artigos?.movimentacoes || {}
+          }
+        };
+        if (currentStore) renderAll();
+      }, (err) => {
+        showToast("Erro ao ler banco de dados: " + err.message, "error");
+      });
+    }
+
+    // ==================== SELEÇÃO DE LOJA E ABAS ====================
+    window.selectStore = (storeKey) => {
+      if (!STORES[storeKey]) return;
+      currentStore = storeKey;
+      cart = [];
+      resetProductForm();
+
+      const info = STORES[storeKey];
+      document.body.classList.remove("theme-imperio", "theme-oya");
+      document.body.classList.add(info.theme);
+      document.getElementById("header-icon").textContent = info.icon;
+      document.getElementById("header-store-name").textContent = info.name;
+      document.getElementById("store-switcher").value = storeKey;
+
+      document.getElementById("store-picker-screen").classList.add("hidden");
+      document.getElementById("app-screen").classList.remove("hidden");
+      renderAll();
+    };
+
+    window.switchTab = (tabName) => {
+      ["produtos", "entradas", "vendas", "relatorios"].forEach((t) => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tabName);
+        document.getElementById(`tab-btn-${t}`).classList.toggle("tab-active", t === tabName);
+      });
+      if (tabName === "relatorios") renderReports();
+    };
+
+    function getActiveData() {
+      return dbData[currentStore] || { produtos: {}, movimentacoes: {} };
+    }
+
+    function renderAll() {
+      renderProducts();
+      populateProductSelects();
+      renderEntriesHistory();
+      renderCart();
+      renderSalesHistory();
+      renderReports();
+    }
+
+    // ==================== PRODUTOS ====================
+    document.getElementById("product-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("prod-id").value;
+      const payload = {
+        codigo: document.getElementById("prod-codigo").value.trim().toUpperCase(),
+        nome: document.getElementById("prod-nome").value.trim(),
+        categoria: document.getElementById("prod-categoria").value.trim() || "Outros",
+        custo: parseFloat(document.getElementById("prod-custo").value) || 0,
+        precoVenda: parseFloat(document.getElementById("prod-venda").value) || 0,
+        estoqueAtual: parseInt(document.getElementById("prod-estoque").value, 10) || 0,
+        estoqueMinimo: parseInt(document.getElementById("prod-minimo").value, 10) || 0
+      };
+
+      try {
+        if (id) {
+          await set(ref(db, `lojas/${currentStore}/produtos/${id}`), payload);
+          showToast("Produto atualizado!");
+        } else {
+          await push(ref(db, `lojas/${currentStore}/produtos`), payload);
+          showToast("Produto cadastrado!");
+        }
+        resetProductForm();
+      } catch (err) {
+        showToast("Erro ao salvar produto: " + err.message, "error");
+      }
+    });
+
+    window.editProduct = (id) => {
+      const p = getActiveData().produtos[id];
+      if (!p) return;
+      document.getElementById("prod-id").value = id;
+      document.getElementById("prod-codigo").value = p.codigo || "";
+      document.getElementById("prod-nome").value = p.nome || "";
+      document.getElementById("prod-categoria").value = p.categoria || "";
+      document.getElementById("prod-custo").value = p.custo ?? 0;
+      document.getElementById("prod-venda").value = p.precoVenda ?? 0;
+      document.getElementById("prod-estoque").value = p.estoqueAtual ?? 0;
+      document.getElementById("prod-minimo").value = p.estoqueMinimo ?? 5;
+      document.getElementById("prod-form-title").textContent = "Editando Produto";
+      document.getElementById("prod-cancel-edit").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.deleteProduct = async (id) => {
+      const p = getActiveData().produtos[id];
+      if (!p || !confirm(`Excluir "${p.nome}" da base de produtos?`)) return;
+      try {
+        await remove(ref(db, `lojas/${currentStore}/produtos/${id}`));
+        showToast("Produto excluído.");
+      } catch (err) {
+        showToast("Erro ao excluir: " + err.message, "error");
+      }
+    };
+
+    window.resetProductForm = () => {
+      document.getElementById("product-form").reset();
+      document.getElementById("prod-id").value = "";
+      document.getElementById("prod-estoque").value = "0";
+      document.getElementById("prod-minimo").value = "5";
+      document.getElementById("prod-form-title").textContent = "Cadastrar Produto";
+      document.getElementById("prod-cancel-edit").classList.add("hidden");
+    };
+
+    window.renderProducts = () => {
+      const produtos = getActiveData().produtos;
+      const entries = Object.entries(produtos).sort((a, b) => (a[1].nome || "").localeCompare(b[1].nome || ""));
+
+      // KPIs
+      let totalUnits = 0, totalCost = 0, lowCount = 0;
+      entries.forEach(([, p]) => {
+        const est = Number(p.estoqueAtual) || 0;
+        const min = Number(p.estoqueMinimo) || 0;
+        totalUnits += est;
+        totalCost += est * (Number(p.custo) || 0);
+        if (est <= min) lowCount++;
+      });
+      document.getElementById("kpi-prod-count").textContent = entries.length;
+      document.getElementById("kpi-prod-units").textContent = totalUnits;
+      document.getElementById("kpi-prod-cost").textContent = fmtBRL(totalCost);
+      document.getElementById("kpi-prod-low").textContent = lowCount;
+
+      // Filtros
+      const search = document.getElementById("prod-search").value.trim().toLowerCase();
+      const onlyLow = document.getElementById("prod-filter-low").checked;
+
+      const filtered = entries.filter(([, p]) => {
+        const matchSearch = !search ||
+          (p.nome || "").toLowerCase().includes(search) ||
+          (p.codigo || "").toLowerCase().includes(search) ||
+          (p.categoria || "").toLowerCase().includes(search);
+        const isLow = (Number(p.estoqueAtual) || 0) <= (Number(p.estoqueMinimo) || 0);
+        return matchSearch && (!onlyLow || isLow);
+      });
+
+      const tbody = document.getElementById("products-table-body");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">Nenhum produto encontrado nesta loja.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(([id, p]) => {
+        const isLow = (Number(p.estoqueAtual) || 0) <= (Number(p.estoqueMinimo) || 0);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3">
+              <div class="font-semibold text-slate-800">${esc(p.nome)}</div>
+              ${p.codigo ? `<div class="text-xs text-slate-400">${esc(p.codigo)}</div>` : ""}
+            </td>
+            <td class="py-2.5 px-3 text-slate-600">${esc(p.categoria)}</td>
+            <td class="py-2.5 px-3 text-right text-slate-600">${fmtBRL(p.custo)}</td>
+            <td class="py-2.5 px-3 text-right font-semibold text-slate-800">${fmtBRL(p.precoVenda)}</td>
+            <td class="py-2.5 px-3 text-center">
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isLow ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}">
+                ${p.estoqueAtual} ${isLow ? "⚠" : ""}
+              </span>
+            </td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-2">
+              <button onclick="editProduct('${id}')" class="text-xs font-semibold text-blue-600 hover:underline cursor-pointer">Editar</button>
+              <button onclick="deleteProduct('${id}')" class="text-xs font-semibold text-red-600 hover:underline cursor-pointer">Excluir</button>
+            </td>
+          </tr>`;
+      }).join("");
+    };
+
+    function populateProductSelects() {
+      const produtos = Object.entries(getActiveData().produtos)
+        .sort((a, b) => (a[1].nome || "").localeCompare(b[1].nome || ""));
+
+      const entrySel = document.getElementById("entry-product");
+      const saleSel = document.getElementById("sale-product");
+      const prevEntry = entrySel.value;
+      const prevSale = saleSel.value;
+
+      if (!produtos.length) {
+        entrySel.innerHTML = `<option value="">Cadastre produtos primeiro</option>`;
+        saleSel.innerHTML = `<option value="">Cadastre produtos primeiro</option>`;
+        return;
+      }
+
+      const entryOpts = `<option value="">Selecione um produto...</option>` + produtos.map(([id, p]) =>
+        `<option value="${id}">${esc(p.nome)} ${p.codigo ? `(${esc(p.codigo)})` : ""} — Estoque: ${p.estoqueAtual}</option>`
+      ).join("");
+
+      const saleOpts = `<option value="">Selecione um produto...</option>` + produtos.map(([id, p]) =>
+        `<option value="${id}">${esc(p.nome)} — ${fmtBRL(p.precoVenda)} (Est: ${p.estoqueAtual})</option>`
+      ).join("");
+
+      entrySel.innerHTML = entryOpts;
+      saleSel.innerHTML = saleOpts;
+      if (prevEntry && getActiveData().produtos[prevEntry]) entrySel.value = prevEntry;
+      if (prevSale && getActiveData().produtos[prevSale]) saleSel.value = prevSale;
+    }
+
+    // ==================== ENTRADA DE ESTOQUE ====================
+    window.onEntryProductChange = () => {
+      const id = document.getElementById("entry-product").value;
+      const p = getActiveData().produtos[id];
+      if (p) document.getElementById("entry-cost").value = p.custo ?? 0;
+    };
+
+    document.getElementById("entry-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const prodId = document.getElementById("entry-product").value;
+      const p = getActiveData().produtos[prodId];
+      if (!p) return showToast("Selecione um produto válido.", "error");
+
+      const qtd = parseInt(document.getElementById("entry-qty").value, 10) || 0;
+      const custoUnit = parseFloat(document.getElementById("entry-cost").value) || 0;
+      const updateCost = document.getElementById("entry-update-cost").checked;
+      const data = document.getElementById("entry-date").value || todayISO();
+      const obs = document.getElementById("entry-obs").value.trim();
+
+      if (qtd <= 0) return showToast("Quantidade inválida.", "error");
+
+      const movKey = push(ref(db, `lojas/${currentStore}/movimentacoes`)).key;
+      const updates = {};
+      updates[`lojas/${currentStore}/produtos/${prodId}/estoqueAtual`] = (Number(p.estoqueAtual) || 0) + qtd;
+      if (updateCost) {
+        updates[`lojas/${currentStore}/produtos/${prodId}/custo`] = custoUnit;
+      }
+      updates[`lojas/${currentStore}/movimentacoes/${movKey}`] = {
+        tipo: "entrada",
+        data,
+        mesReferencia: data.slice(0, 7),
+        criadoEm: Date.now(),
+        produtoId: prodId,
+        produtoNome: p.nome,
+        qtd,
+        custoUnitario: custoUnit,
+        custoTotal: +(qtd * custoUnit).toFixed(2),
+        observacao: obs
+      };
+
+      try {
+        await update(ref(db), updates);
+        showToast(`+${qtd} un. adicionadas em ${p.nome}!`);
+        document.getElementById("entry-qty").value = "1";
+        document.getElementById("entry-obs").value = "";
+      } catch (err) {
+        showToast("Erro ao registrar entrada: " + err.message, "error");
+      }
+    });
+
+    window.revertEntry = async (movId) => {
+      const m = getActiveData().movimentacoes[movId];
+      if (!m || !confirm(`Estornar esta entrada de ${m.qtd}x ${m.produtoNome}? O estoque será subtraído.`)) return;
+
+      const updates = {};
+      updates[`lojas/${currentStore}/movimentacoes/${movId}`] = null;
+      const p = getActiveData().produtos[m.produtoId];
+      if (p) {
+        updates[`lojas/${currentStore}/produtos/${m.produtoId}/estoqueAtual`] = Math.max(0, (Number(p.estoqueAtual) || 0) - (Number(m.qtd) || 0));
+      }
+      try {
+        await update(ref(db), updates);
+        showToast("Entrada estornada.");
+      } catch (err) {
+        showToast("Erro ao estornar: " + err.message, "error");
+      }
+    };
+
+    function renderEntriesHistory() {
+      const movs = Object.entries(getActiveData().movimentacoes)
+        .filter(([, m]) => m.tipo === "entrada")
+        .sort((a, b) => (b[1].data || "").localeCompare(a[1].data || "") || (b[1].criadoEm || 0) - (a[1].criadoEm || 0))
+        .slice(0, 30);
+
+      const tbody = document.getElementById("entries-table-body");
+      if (!movs.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">Nenhuma entrada registrada ainda.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = movs.map(([id, m]) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">${esc(m.data)}</td>
+          <td class="py-2.5 px-3 font-medium text-slate-800">${esc(m.produtoNome)}</td>
+          <td class="py-2.5 px-3 text-center font-bold text-emerald-700">+${m.qtd}</td>
+          <td class="py-2.5 px-3 text-right">${fmtBRL(m.custoTotal)}</td>
+          <td class="py-2.5 px-3 text-xs text-slate-500">${esc(m.observacao || "-")}</td>
+          <td class="py-2.5 px-3 text-right">
+            <button onclick="revertEntry('${id}')" class="text-xs text-red-600 hover:underline cursor-pointer">Estornar</button>
+          </td>
+        </tr>`).join("");
+    }
+
+    // ==================== VENDAS (PDV) ====================
+    window.addToCart = () => {
+      const prodId = document.getElementById("sale-product").value;
+      const qtd = parseInt(document.getElementById("sale-qty").value, 10) || 0;
+      const p = getActiveData().produtos[prodId];
+      if (!p) return showToast("Selecione um produto.", "error");
+      if (qtd <= 0) return showToast("Informe uma quantidade válida.", "error");
+
+      const existing = cart.find((i) => i.produtoId === prodId);
+      const totalQtd = (existing ? existing.qtd : 0) + qtd;
+      if (totalQtd > (Number(p.estoqueAtual) || 0)) {
+        return showToast(`Estoque insuficiente! Disponível: ${p.estoqueAtual}`, "error");
+      }
+
+      if (existing) {
+        existing.qtd += qtd;
+      } else {
+        cart.push({
+          produtoId: prodId,
+          nome: p.nome,
+          qtd,
+          custoUnitario: Number(p.custo) || 0,
+          precoUnitario: Number(p.precoVenda) || 0
+        });
+      }
+      document.getElementById("sale-qty").value = "1";
+      renderCart();
+    };
+
+    window.removeFromCart = (idx) => {
+      cart.splice(idx, 1);
+      renderCart();
+    };
+
+    window.renderCart = () => {
+      const container = document.getElementById("cart-items");
+      const discount = parseFloat(document.getElementById("sale-discount").value) || 0;
+
+      if (!cart.length) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-lg">Nenhum item adicionado.</p>`;
+        document.getElementById("cart-total").textContent = fmtBRL(0);
+        return;
+      }
+
+      let subtotal = 0;
+      container.innerHTML = cart.map((item, idx) => {
+        const lineTotal = item.qtd * item.precoUnitario;
+        subtotal += lineTotal;
+        return `
+          <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-lg border border-slate-200 text-xs">
+            <div>
+              <p class="font-semibold text-slate-800">${esc(item.nome)}</p>
+              <p class="text-slate-500">${item.qtd}x ${fmtBRL(item.precoUnitario)} = <strong>${fmtBRL(lineTotal)}</strong></p>
+            </div>
+            <button onclick="removeFromCart(${idx})" class="text-red-600 font-bold px-2 py-1 hover:bg-red-50 rounded cursor-pointer">✕</button>
+          </div>`;
+      }).join("");
+
+      const total = Math.max(0, subtotal - discount);
+      document.getElementById("cart-total").textContent = fmtBRL(total);
+    };
+
+    window.finalizeSale = async () => {
+      if (!cart.length) return showToast("Adicione pelo menos 1 item ao carrinho.", "error");
+
+      const produtos = getActiveData().produtos;
+      for (const item of cart) {
+        const p = produtos[item.produtoId];
+        if (!p || (Number(p.estoqueAtual) || 0) < item.qtd) {
+          return showToast(`Estoque insuficiente para "${item.nome}".`, "error");
+        }
+      }
+
+      const discount = parseFloat(document.getElementById("sale-discount").value) || 0;
+      const pagamento = document.getElementById("sale-payment").value;
+      const data = document.getElementById("sale-date").value || todayISO();
+      const obs = document.getElementById("sale-obs").value.trim();
+
+      const subtotal = cart.reduce((acc, i) => acc + i.qtd * i.precoUnitario, 0);
+      const totalVenda = Math.max(0, +(subtotal - discount).toFixed(2));
+      const totalCusto = +(cart.reduce((acc, i) => acc + i.qtd * i.custoUnitario, 0)).toFixed(2);
+      const lucro = +(totalVenda - totalCusto).toFixed(2);
+
+      const movKey = push(ref(db, `lojas/${currentStore}/movimentacoes`)).key;
+      const updates = {};
+
+      cart.forEach((item) => {
+        const atual = Number(produtos[item.produtoId].estoqueAtual) || 0;
+        updates[`lojas/${currentStore}/produtos/${item.produtoId}/estoqueAtual`] = atual - item.qtd;
+      });
+
+      updates[`lojas/${currentStore}/movimentacoes/${movKey}`] = {
+        tipo: "venda",
+        data,
+        mesReferencia: data.slice(0, 7),
+        criadoEm: Date.now(),
+        pagamento,
+        desconto: discount,
+        observacao: obs,
+        itens: cart,
+        totalVenda,
+        totalCusto,
+        lucro
+      };
+
+      try {
+        await update(ref(db), updates);
+        cart = [];
+        document.getElementById("sale-discount").value = "0";
+        document.getElementById("sale-obs").value = "";
+        renderCart();
+        showToast("Venda registrada e estoque atualizado!");
+      } catch (err) {
+        showToast("Erro ao finalizar venda: " + err.message, "error");
+      }
+    };
+
+    window.revertSale = async (movId) => {
+      const m = getActiveData().movimentacoes[movId];
+      if (!m || !confirm(`Estornar esta venda de ${fmtBRL(m.totalVenda)}? Os itens voltarão para o estoque.`)) return;
+
+      const produtos = getActiveData().produtos;
+      const updates = {};
+      updates[`lojas/${currentStore}/movimentacoes/${movId}`] = null;
+
+      (m.itens || []).forEach((item) => {
+        if (produtos[item.produtoId]) {
+          const atual = Number(produtos[item.produtoId].estoqueAtual) || 0;
+          updates[`lojas/${currentStore}/produtos/${item.produtoId}/estoqueAtual`] = atual + (Number(item.qtd) || 0);
+        }
+      });
+
+      try {
+        await update(ref(db), updates);
+        showToast("Venda estornada e estoque devolvido.");
+      } catch (err) {
+        showToast("Erro ao estornar venda: " + err.message, "error");
+      }
+    };
+
+    function renderSalesHistory() {
+      const movs = Object.entries(getActiveData().movimentacoes)
+        .filter(([, m]) => m.tipo === "venda")
+        .sort((a, b) => (b[1].data || "").localeCompare(a[1].data || "") || (b[1].criadoEm || 0) - (a[1].criadoEm || 0))
+        .slice(0, 30);
+
+      const tbody = document.getElementById("sales-table-body");
+      if (!movs.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">Nenhuma venda registrada ainda.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = movs.map(([id, m]) => {
+        const resumo = (m.itens || []).map((i) => `${i.qtd}x ${esc(i.nome)}`).join(", ");
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">${esc(m.data)}</td>
+            <td class="py-2.5 px-3">
+              <div class="text-slate-800">${resumo}</div>
+              ${m.observacao ? `<div class="text-xs text-slate-400">${esc(m.observacao)}</div>` : ""}
+            </td>
+            <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">${esc(m.pagamento)}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-slate-800">${fmtBRL(m.totalVenda)}</td>
+            <td class="py-2.5 px-3 text-right font-semibold text-emerald-700">${fmtBRL(m.lucro)}</td>
+            <td class="py-2.5 px-3 text-right">
+              <button onclick="revertSale('${id}')" class="text-xs text-red-600 hover:underline cursor-pointer">Estornar</button>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    // ==================== RELATÓRIOS MENSAIS ====================
+    function getReportMovements() {
+      const month = document.getElementById("report-month").value || currentMonthISO();
+      const scope = document.getElementById("report-scope").value;
+      const storeKeys = scope === "all" ? Object.keys(STORES) : [currentStore];
+
+      const list = [];
+      storeKeys.forEach((sk) => {
+        const movs = dbData[sk]?.movimentacoes || {};
+        Object.values(movs).forEach((m) => {
+          if ((m.mesReferencia || (m.data || "").slice(0, 7)) === month) {
+            list.push({ ...m, lojaKey: sk, lojaNome: STORES[sk].name });
+          }
+        });
+      });
+      return list.sort((a, b) => (a.data || "").localeCompare(b.data || ""));
+    }
+
+    window.renderReports = () => {
+      const month = document.getElementById("report-month").value || currentMonthISO();
+      const scope = document.getElementById("report-scope").value;
+      const movs = getReportMovements();
+
+      const vendas = movs.filter((m) => m.tipo === "venda");
+      const entradas = movs.filter((m) => m.tipo === "entrada");
+
+      const revenue = vendas.reduce((a, m) => a + (Number(m.totalVenda) || 0), 0);
+      const cmv = vendas.reduce((a, m) => a + (Number(m.totalCusto) || 0), 0);
+      const profit = vendas.reduce((a, m) => a + (Number(m.lucro) || 0), 0);
+      const margin = revenue > 0 ? (profit / revenue) * 100 : 0;
+      const entriesCost = entradas.reduce((a, m) => a + (Number(m.custoTotal) || 0), 0);
+
+      document.getElementById("rep-revenue").textContent = fmtBRL(revenue);
+      document.getElementById("rep-sales-count").textContent = `${vendas.length} venda(s)`;
+      document.getElementById("rep-cmv").textContent = fmtBRL(cmv);
+      document.getElementById("rep-profit").textContent = fmtBRL(profit);
+      document.getElementById("rep-margin").textContent = `Margem: ${margin.toFixed(1)}%`;
+      document.getElementById("rep-entries-cost").textContent = fmtBRL(entriesCost);
+      document.getElementById("rep-entries-count").textContent = `${entradas.length} entrada(s)`;
+
+      // Cabeçalho PDF
+      document.getElementById("print-title").textContent =
+        scope === "all" ? "Relatório Mensal Consolidado (Império de Mulambo + Oyá)" : `Relatório Mensal — ${STORES[currentStore].name}`;
+      document.getElementById("print-subtitle").textContent = `Competência: ${month} | Gerado em ${new Date().toLocaleString("pt-BR")}`;
+
+      // Pagamentos
+      const payMap = {};
+      vendas.forEach((v) => {
+        const k = v.pagamento || "Outro";
+        if (!payMap[k]) payMap[k] = { count: 0, total: 0 };
+        payMap[k].count++;
+        payMap[k].total += Number(v.totalVenda) || 0;
+      });
+      const payRows = Object.entries(payMap).sort((a, b) => b[1].total - a[1].total);
+      document.getElementById("rep-payment-body").innerHTML = payRows.length
+        ? payRows.map(([k, v]) => `
+            <tr>
+              <td class="py-2 px-3 font-medium">${esc(k)}</td>
+              <td class="py-2 px-3 text-center">${v.count}</td>
+              <td class="py-2 px-3 text-right font-semibold">${fmtBRL(v.total)}</td>
+            </tr>`).join("")
+        : `<tr><td colspan="3" class="py-6 text-center text-slate-400">Sem vendas neste mês.</td></tr>`;
+
+      // Ranking de produtos
+      const prodMap = {};
+      vendas.forEach((v) => {
+        (v.itens || []).forEach((i) => {
+          const k = i.nome || "Item";
+          if (!prodMap[k]) prodMap[k] = { qtd: 0, rev: 0, profit: 0 };
+          const rev = (Number(i.qtd) || 0) * (Number(i.precoUnitario) || 0);
+          const cost = (Number(i.qtd) || 0) * (Number(i.custoUnitario) || 0);
+          prodMap[k].qtd += Number(i.qtd) || 0;
+          prodMap[k].rev += rev;
+          prodMap[k].profit += (rev - cost);
+        });
+      });
+      const rankRows = Object.entries(prodMap).sort((a, b) => b[1].qtd - a[1].qtd).slice(0, 15);
+      document.getElementById("rep-ranking-body").innerHTML = rankRows.length
+        ? rankRows.map(([nome, r]) => `
+            <tr>
+              <td class="py-2 px-3 font-medium">${esc(nome)}</td>
+              <td class="py-2 px-3 text-center font-bold">${r.qtd}</td>
+              <td class="py-2 px-3 text-right">${fmtBRL(r.rev)}</td>
+              <td class="py-2 px-3 text-right text-emerald-700 font-semibold">${fmtBRL(r.profit)}</td>
+            </tr>`).join("")
+        : `<tr><td colspan="4" class="py-6 text-center text-slate-400">Sem vendas neste mês.</td></tr>`;
+
+      // Extrato detalhado
+      document.getElementById("rep-details-body").innerHTML = movs.length
+        ? movs.map((m) => {
+            const isVenda = m.tipo === "venda";
+            const desc = isVenda
+              ? (m.itens || []).map((i) => `${i.qtd}x ${esc(i.nome)}`).join(", ")
+              : `+${m.qtd}x ${esc(m.produtoNome)}`;
+            const info = isVenda ? `${esc(m.pagamento)}${m.observacao ? " — " + esc(m.observacao) : ""}` : esc(m.observacao || "-");
+            const valor = isVenda ? fmtBRL(m.totalVenda) : `-${fmtBRL(m.custoTotal)}`;
+            return `
+              <tr>
+                <td class="py-2 px-3 whitespace-nowrap">${esc(m.data)}</td>
+                <td class="py-2 px-3 whitespace-nowrap text-xs font-medium">${esc(m.lojaNome)}</td>
+                <td class="py-2 px-3">
+                  <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${isVenda ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}">
+                    ${isVenda ? "Venda" : "Entrada"}
+                  </span>
+                </td>
+                <td class="py-2 px-3">${desc}</td>
+                <td class="py-2 px-3 text-xs text-slate-500">${info}</td>
+                <td class="py-2 px-3 text-right font-semibold ${isVenda ? "text-emerald-700" : "text-amber-700"}">${valor}</td>
+              </tr>`;
+          }).join("")
+        : `<tr><td colspan="6" class="py-8 text-center text-slate-400">Nenhuma movimentação encontrada para ${month}.</td></tr>`;
+    };
+
+    window.printReport = () => window.print();
+
+    window.exportReportCSV = () => {
+      const month = document.getElementById("report-month").value || currentMonthISO();
+      const scope = document.getElementById("report-scope").value;
+      const movs = getReportMovements();
+      if (!movs.length) return showToast("Não há dados neste mês para exportar.", "error");
+
+      const header = ["Data", "Loja", "Tipo", "Descricao", "Pagamento_Obs", "Valor_Venda", "Custo", "Lucro"];
+      const rows = movs.map((m) => {
+        const isVenda = m.tipo === "venda";
+        const desc = isVenda
+          ? (m.itens || []).map((i) => `${i.qtd}x ${i.nome}`).join(" | ")
+          : `+${m.qtd}x ${m.produtoNome}`;
+        const obs = isVenda ? `${m.pagamento}${m.observacao ? " - " + m.observacao : ""}` : (m.observacao || "");
+        return [
+          m.data,
+          m.lojaNome,
+          isVenda ? "Venda" : "Entrada",
+          `"${desc.replace(/"/g, '""')}"`,
+          `"${obs.replace(/"/g, '""')}"`,
+          isVenda ? (m.totalVenda || 0).toFixed(2).replace(".", ",") : "0,00",
+          (isVenda ? (m.totalCusto || 0) : (m.custoTotal || 0)).toFixed(2).replace(".", ","),
+          isVenda ? (m.lucro || 0).toFixed(2).replace(".", ",") : "0,00"
+        ].join(";");
+      });
+
+      const csv = "\uFEFF" + [header.join(";"), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const nameSlug = scope === "all" ? "Consolidado" : currentStore;
+      a.href = url;
+      a.download = `Relatorio_${nameSlug}_${month}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+  </script>
+</body>
+</html>
